@@ -1,0 +1,6 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "Qwen4-35B-A3B on one NVIDIA DGX Spark: cached long prompts and output token throughput"
+authors:
+  - name: "Qwen4 Spark measurements"
+date-released: 2026-12-04
