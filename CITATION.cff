@@ -1,6 +1,15 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it using these metadata."
+message: "If you use these measurements, please cite them as below."
+type: dataset
 title: "Qwen4-35B-A3B on one NVIDIA DGX Spark: cached long prompts and output token throughput"
 authors:
-  - name: "Qwen4 Spark measurements"
+  - name: "JShaik"
 date-released: 2026-12-04
+license: CC-BY-4.0
+url: "https://github.com/jshaik369/qwen4-35b-a3b-dgx-spark-benchmark"
+repository: "https://github.com/jshaik369/qwen4-35b-a3b-dgx-spark-benchmark"
+keywords:
+  - Qwen4
+  - DGX Spark
+  - SGLang
+  - benchmark
