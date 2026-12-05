@@ -4,16 +4,18 @@ We measured Qwen4-35B-A3B in NVFP4 format (NVIDIA 4-bit floating point) with the
 
 ## Cached long prompt
 
-Time to first token (TTFT) for one prompt: a cold request (nothing cached), then five repeats. Concurrency limit 1.
+Time to first token (TTFT) for one prompt: a cold request (nothing cached), then one repeat. Concurrency limit 1.
 
-| Prompt | Prompt tokens | Cold TTFT (s) | Repeat TTFT, median of 5 (s) |
+| Prompt | Prompt tokens | Cold TTFT (s) | Repeat TTFT (s) |
 |---|---|---|---|
-| 32k | 33,693 | 7.587 | 0.129 |
-| 64k | 68,455 | 15.726 | 0.138 |
-| 100k | 104,251 | 24.404 | 0.124 |
-| 131k | 126,843 | 30.076 | 0.130 |
-| 160k | 162,839 | 39.474 | 0.155 |
-| 200k | 202,150 | 49.848 | 0.169 |
+| 32k | 33,693 | 7.609 | 0.096 |
+| 64k | 68,455 | 15.720 | 0.104 |
+| 100k | 104,251 | 24.443 | 0.091 |
+| 131k | 126,843 | 30.068 | 0.096 |
+| 160k | 162,839 | 39.562 | 0.127 |
+| 200k | 202,150 | 49.867 | 0.138 |
+
+One series; the engine's own counters showed no other requests during it.
 
 - Method: the benchmark tool that ships with SGLang, TTFT by its clock; public-domain book text cut to size, then one trailing question; the request settings of these runs were not stored.
 - Engine settings: `--hybrid-cache-checkpoints-level 3`, `--max-mamba-cache-size 80`, `--mem-fraction-static 0.53`.
@@ -24,18 +26,18 @@ Output token throughput is total output tokens divided by run duration. TTFT is 
 
 | Concurrency | Run | Run time (s) | Output tokens | Throughput (tokens/s) | Median TTFT (ms) | Median TPOT (ms) |
 |---|---|---|---|---|---|---|
-| 1 | run 1 | 97.82 | 7,270 | 74.32 | 114.7 | 12.31 |
-| 1 | run 2 (repeat, separate session) | 98.77 | 7,247 | 73.38 | 115.3 | 12.36 |
-| 2 | run 1 | 63.36 | 7,411 | 116.96 | 166.2 | 14.98 |
-| 2 | run 2 (repeat, separate session) | 64.43 | 7,347 | 114.03 | 167.0 | 14.37 |
-| 4 | run 1 | 43.31 | 7,274 | 167.94 | 199.1 | 21.04 |
-| 4 | run 2 (repeat, separate session) | 44.99 | 7,380 | 164.05 | 202.2 | 20.78 |
-| 8 | run 1 | 31.45 | 7,284 | 231.59 | 233.1 | 28.04 |
-| 8 | run 2 (repeat, separate session) | 32.46 | 7,321 | 225.53 | 234.6 | 26.64 |
-| 16 | run 1 | 26.23 | 7,407 | 282.39 | 578.7 | 38.18 |
-| 16 | run 2 (repeat, separate session) | 26.11 | 7,317 | 280.22 | 312.2 | 39.56 |
+| 1 | run 1 | 97.49 | 7,228 | 74.14 | 113.5 | 13.38 |
+| 1 | run 2 (repeat, separate session) | 97.89 | 7,382 | 75.41 | 115.3 | 12.23 |
+| 2 | run 1 | 64.14 | 7,178 | 111.91 | 165.9 | 14.95 |
+| 2 | run 2 (repeat, separate session) | 63.12 | 7,290 | 115.50 | 168.1 | 15.22 |
+| 4 | run 1 | 43.88 | 7,267 | 165.61 | 205.8 | 21.38 |
+| 4 | run 2 (repeat, separate session) | 43.84 | 7,227 | 164.84 | 202.6 | 22.21 |
+| 8 | run 1 | 32.56 | 7,252 | 222.71 | 238.9 | 27.01 |
+| 8 | run 2 (repeat, separate session) | 32.47 | 7,324 | 225.55 | 240.7 | 25.86 |
+| 16 | run 1 | 26.83 | 7,133 | 265.82 | 339.4 | 40.17 |
+| 16 | run 2 (repeat, separate session) | 26.08 | 7,238 | 277.49 | 348.9 | 41.76 |
 
-- Method: 16 short prompts (`prompts-real-16.jsonl`), at most 512 output tokens each; real token counts, because streaming included usage; repeats in a separate session; the machine also served occasional requests from other clients.
+- Method: 16 short prompts (`prompts-real-16.jsonl`), at most 512 output tokens each; real token counts, because streaming included usage; repeats in a separate session; every run was checked against the engine's own counters before and after: its request count and prompt-token count rose by exactly the run's own requests and tokens (each request adds 23 chat-template tokens), and only this model was loaded; runs that failed the check were discarded and rerun.
 
 ## Prompt reuse after a cut-off request
 
@@ -81,8 +83,8 @@ Tokens per joule: output tokens divided by the energy the whole machine drew fro
 
 ## What we learned
 
-- With the three cache settings above in use, the repeats returned their first token in 0.124 to 0.169 s against 7.587 to 49.848 s cold; the settings were changed together and not tested one at a time.
-- Count real output tokens: at concurrency 16 the 16 answers totalled 7,407 tokens (run 1), not the 8,192 requested maximum, so a speed computed from the requested length would be about 11% too high (8,192 / 7,407 = 1.106).
+- With the three cache settings above in use, the repeats returned their first token in 0.091 to 0.138 s against 7.609 to 49.867 s cold; the settings were changed together and not tested one at a time.
+- Count real output tokens: at concurrency 16 the 16 answers totalled 7,133 tokens (run 1), not the 8,192 requested maximum, so a speed computed from the requested length would be about 15% too high (8,192 / 7,133 = 1.148).
 
 ## Reproduce
 
